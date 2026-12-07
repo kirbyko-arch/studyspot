@@ -19,9 +19,9 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 /* ---------- Options ---------- */
 const OPT = {
   type:   [['cafe', 'Café'], ['library', 'Library']],
-  outlet: [['every', 'Outlet every seat', 'g'], ['some', 'Some outlets', 'a'], ['few', 'Few outlets', 'r']],
-  wifi:   [['stable', 'Wi-Fi stable', 'g'], ['drops', 'Wi-Fi drops', 'a'], ['none', 'No Wi-Fi', 'r']],
-  seat:   [['comfy', 'Comfy seats', 'g'], ['mixed', 'Mixed seats', 'a'], ['hard', 'Hard chairs', 'r']],
+  outlet: [['every', 'Outlet every seat', 'g', 'Every seat'], ['some', 'Some outlets', 'a', 'Some'], ['few', 'Few outlets', 'r', 'Few']],
+  wifi:   [['stable', 'Wi-Fi stable', 'g', 'Stable'], ['drops', 'Wi-Fi drops', 'a', 'Drops'], ['none', 'No Wi-Fi', 'r', 'None']],
+  seat:   [['comfy', 'Comfy seats', 'g', 'Comfy'], ['mixed', 'Mixed seats', 'a', 'Mixed'], ['hard', 'Hard chairs', 'r', 'Hard']],
   prep:   [['book', '📞 Book Ahead'], ['early', '⏰ Early Arrival']],
   energy: [['', 'Any'], ['tired', '😴 Tired'], ['focused', '⚡ Focused']],
 };
@@ -132,7 +132,7 @@ function homeScreen() {
     ${list.map(({ s, d }) => {
       const dt = distText(d);
       return `<div class="spot" data-id="${s.id}" role="button" tabindex="0">
-        <div class="spot-head"><div><h3>${esc(s.name)}</h3><div class="sub">${optLabel('type', s.type)}${s.area ? ' · ' + esc(s.area) : ''} · <b style="color:${prepColor(s.prep)}">${optLabel('prep', s.prep).slice(3)}</b></div></div>
+        <div class="spot-head"><div><h3>${esc(s.name)}</h3><div class="sub">${optLabel('type', s.type)}${s.area ? ' · ' + esc(s.area) : ''} · <b style="color:${prepColor(s.prep)}">${optLabel('prep', s.prep).replace(/^\S+\s/, '')}</b></div></div>
         <div class="dist">${dt ? `<b>${dt.d}</b>${dt.m}` : (hasCoords(s) ? '' : '<span title="No location saved for this spot">no pin</span>')}</div></div>
         ${badges(s)}
         ${s.endDock ? `<div class="yb-line"><span class="ybdot">YB</span>Dock at ${esc(s.endDock)}</div>` : ''}
@@ -153,16 +153,16 @@ function detailScreen(s) {
       <div class="stat"><div class="ic">📶</div><b>${optLabel('wifi', s.wifi)}</b></div>
       <div class="stat"><div class="ic">🪑</div><b>${optLabel('seat', s.seat)}</b></div>
     </div>
-    <div class="sec"><h4>Your route${dt ? ' · ' + dt.m : ''}</h4>
+    <div class="sec"><h4>Your route${dt ? ' · ' + dt.m.replace('~', '') : ''}</h4>
       <div class="route">
-        <div class="stop yb"><b>${esc(s.startDock || 'Start dock not set')}</b><small>YouBike start</small></div>
+        <div class="stop yb"><b>YouBike: ${esc(s.startDock || 'start dock not set')}</b><small>Your usual start dock</small></div>
         ${notes.length ? `<div class="stop"><b>Landmark notes</b>${notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>` : ''}
-        <div class="stop yb"><b>${esc(s.endDock || 'End dock not set')}</b><small>YouBike end, near the spot${s.endNote ? ' · ' + esc(s.endNote) : ''}</small></div>
+        <div class="stop yb"><b>YouBike: ${esc(s.endDock || 'end dock not set')}</b><small>${s.endNote ? esc(s.endNote) : 'End dock near the spot'}</small></div>
       </div>
     </div>
     <a class="btn cta" href="${esc(mapsUrl(s))}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
     <button class="btn cta ${done ? 'done' : 'ghost'}" data-act="logit">${done ? '✓ Logged for today (tap to undo)' : 'Studied here today'}</button>
-    <p class="sub" style="text-align:center;margin:2px 0 16px">Last visit: ${lastVisit(s.id)}${s.energy ? ' · Good when ' + optLabel('energy', s.energy) : ''}</p>
+    <p class="sub" style="text-align:center;margin:2px 0 16px">Last visit: ${lastVisit(s.id)}${s.energy ? ' · Good when: ' + optLabel('energy', s.energy).replace(/^(\S+) (.*)$/, (m, e, w) => e + ' ' + w.toLowerCase()) : ''}</p>
     <div class="row2"><button class="btn cta ghost" data-act="edit">Edit</button><button class="btn cta danger" data-act="delete">Delete</button></div>`;
 }
 
@@ -171,7 +171,7 @@ function emptyForm() {
     startDock: '', endDock: '', endNote: '', notes: '', where: '' };
 }
 function seg(key, val) {
-  return `<div class="seg" data-key="${key}">${OPT[key].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="seg" data-key="${key}">${OPT[key].map(([v, l, , short]) => `<button type="button" data-v="${v}" class="${v === val ? 'on' : ''}">${short || l}</button>`).join('')}</div>`;
 }
 function formScreen() {
   const f = state.form;
@@ -180,22 +180,24 @@ function formScreen() {
   return `${editing ? '<button class="back" data-act="cancel">‹ Cancel</button>' : ''}
     <div class="top"><h2>${editing ? 'Edit spot' : 'Add a spot'}</h2></div>
     <form id="spotForm" autocomplete="off">
-    <div class="field"><label for="f-name">Name *</label><input id="f-name" name="name" required maxlength="80" value="${esc(f.name)}" placeholder="e.g. Maple Corner Café"></div>
+    <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" required maxlength="80" value="${esc(f.name)}" placeholder="e.g. Maple Corner Café"></div>
     <div class="field"><label>Type</label>${seg('type', f.type)}</div>
-    <div class="field"><label for="f-area">Area</label><input id="f-area" name="area" maxlength="80" value="${esc(f.area)}" placeholder="e.g. Near Zhubei Station"></div>
-    <div class="field"><label for="f-where">Where is it? (for distance + Google Maps)</label>
-      <div class="coords"><input id="f-where" name="where" value="${esc(f.where)}" placeholder="Paste a Google Maps link, or tap 📍"><button type="button" class="btn small" data-act="here">📍 I'm here</button></div>
-      <div class="hint" id="whereHint">${c ? `✓ Pin saved (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})` : isUrl(f.where) ? 'Link saved. It opens in Google Maps, but distance needs a pin: tap 📍 when you are at the spot.' : 'Tip: tap 📍 while you are at the spot. Optional.'}</div></div>
-    <div class="field"><label for="f-hours">Opening hours</label><input id="f-hours" name="hours" maxlength="40" value="${esc(f.hours)}" placeholder="e.g. 10:00–22:00"></div>
     <div class="field"><label>🔌 Outlets</label>${seg('outlet', f.outlet)}</div>
     <div class="field"><label>📶 Wi-Fi</label>${seg('wifi', f.wifi)}</div>
     <div class="field"><label>🪑 Seats</label>${seg('seat', f.seat)}</div>
+    <div class="field"><label for="f-start">YouBike start → end station</label><input id="f-start" name="startDock" maxlength="80" value="${esc(f.startDock)}" placeholder="Start dock">
+      <div style="height:6px"></div><input name="endDock" maxlength="80" value="${esc(f.endDock)}" placeholder="End dock near the spot"></div>
+    <div class="field"><label for="f-notes">Landmark notes</label><textarea id="f-notes" name="notes" rows="2" maxlength="600" placeholder="e.g. Turn right at the big temple">${esc(f.notes)}</textarea><div class="hint">One note per line.</div></div>
     <div class="field"><label>Prep tag</label>${seg('prep', f.prep)}</div>
+    <details class="more" ${editing || f.where || f.area || f.hours || f.energy || f.endNote ? 'open' : ''}><summary>More details (optional)</summary>
+    <div class="field"><label for="f-where">📍 Where is it? (for distance + Google Maps)</label>
+      <div class="coords"><input id="f-where" name="where" value="${esc(f.where)}" placeholder="Paste a Google Maps link, or tap 📍"><button type="button" class="btn small" data-act="here">📍 I'm here</button></div>
+      <div class="hint" id="whereHint">${c ? `✓ Pin saved (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})` : isUrl(f.where) ? 'Link saved. It opens in Google Maps, but distance needs a pin: tap 📍 when you are at the spot.' : 'Tap 📍 while you are at the spot so it can be sorted by distance.'}</div></div>
+    <div class="field"><label for="f-area">Area</label><input id="f-area" name="area" maxlength="80" value="${esc(f.area)}" placeholder="e.g. Near Zhubei Station"></div>
+    <div class="field"><label for="f-hours">Opening hours</label><input id="f-hours" name="hours" maxlength="40" value="${esc(f.hours)}" placeholder="e.g. 10:00–22:00"></div>
+    <div class="field"><label for="f-endnote">How to find the end dock</label><input id="f-endnote" name="endNote" maxlength="80" value="${esc(f.endNote)}" placeholder="e.g. Dock faces the 7-Eleven"></div>
     <div class="field"><label>Good when I'm…</label>${seg('energy', f.energy)}</div>
-    <div class="field"><label for="f-start">YouBike start dock</label><input id="f-start" name="startDock" maxlength="80" value="${esc(f.startDock)}" placeholder="e.g. Home lane stop"></div>
-    <div class="field"><label for="f-end">YouBike end dock (near the spot)</label><input id="f-end" name="endDock" maxlength="80" value="${esc(f.endDock)}" placeholder="e.g. Zhubei Station East exit">
-      <div style="height:6px"></div><input name="endNote" maxlength="80" value="${esc(f.endNote)}" placeholder="How to spot the dock, e.g. faces the 7-Eleven"></div>
-    <div class="field"><label for="f-notes">Landmark notes (one per line)</label><textarea id="f-notes" name="notes" rows="3" maxlength="600" placeholder="Turn right at the big temple&#10;Green door above the bakery, 2F">${esc(f.notes)}</textarea></div>
+    </details>
     <button class="btn cta" type="submit">${editing ? 'Save changes' : 'Save spot'}</button>
     </form>`;
 }
@@ -211,8 +213,8 @@ function logScreen() {
   const fmt = l => { const [y, m, d] = l.date.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' }); };
   return `<div class="top"><h2>Study log</h2></div>
     <div class="sec"><h4>This week</h4>
-      <div class="week">${days.map(d => `<div class="${dayKey(d) === dayKey() ? 'today' : ''}"><i class="${studied.has(dayKey(d)) ? 'on' : ''}"></i>${'MTWTFSS'[(d.getDay() + 6) % 7]}</div>`).join('')}</div>
-      <p class="sub" style="margin-top:8px">${weekCount} study day${weekCount === 1 ? '' : 's'} this week · ${db.log.length} visit${db.log.length === 1 ? "" : "s"} in total</p></div>
+      <div class="streak">${days.map(d => `<i class="${studied.has(dayKey(d)) ? 'on' : ''} ${dayKey(d) === dayKey() ? 'today' : ''}" title="${d.toLocaleDateString(undefined, { weekday: 'long' })}"></i>`).join('')}</div>
+      <p class="sub" style="margin-top:8px">${weekCount} study day${weekCount === 1 ? '' : 's'} this week</p></div>
     <div class="sec"><h4>Recent</h4>${recent.length ? recent.map(l => `<div class="log-item"><span>${esc(nameOf(l))}</span><span class="sub">${fmt(l)} <button class="x" data-del="${l.id}" aria-label="Remove">×</button></span></div>`).join('')
       : '<p class="sub">Nothing yet. Open a spot and tap "Studied here today".</p>'}</div>
     <div class="sec"><h4>Your data</h4>
@@ -298,11 +300,11 @@ const actions = {
   samples() {
     const base = { hours: '', energy: '', endNote: '', lat: null, lng: null, mapsLink: '', created: Date.now() };
     db.spots.push(
-      Object.assign({}, base, { id: uid(), name: 'Maple Corner Café (sample)', type: 'cafe', area: 'Near Zhubei Station', hours: '10:00–22:00', outlet: 'every', wifi: 'stable', seat: 'comfy', prep: 'book', energy: 'tired',
+      Object.assign({}, base, { id: uid(), name: 'Maple Corner Café (sample)', lat: 24.8335, lng: 121.0120, type: 'cafe', area: 'Near Zhubei Station', hours: '10:00–22:00', outlet: 'every', wifi: 'stable', seat: 'comfy', prep: 'book', energy: 'tired',
         startDock: 'Home lane stop', endDock: 'Zhubei Station East exit', endNote: 'Faces the 7-Eleven', notes: 'Ride along the park path, not the main road\nGreen door above the bakery, 2F' }),
-      Object.assign({}, base, { id: uid(), name: 'Zhubei City Library (sample)', type: 'library', area: 'Civic centre', hours: '08:30–21:00', outlet: 'some', wifi: 'stable', seat: 'hard', prep: 'early', energy: 'focused',
+      Object.assign({}, base, { id: uid(), name: 'Zhubei City Library (sample)', lat: 24.8270, lng: 121.0190, type: 'library', area: 'Civic centre', hours: '08:30–21:00', outlet: 'some', wifi: 'stable', seat: 'hard', prep: 'early', energy: 'focused',
         startDock: 'Home lane stop', endDock: 'City Hall Plaza', endNote: 'Across from the fountain', notes: 'Use the riverside bike lane after the bridge\nStudy room on 3F; full by 9:30 on weekends' }),
-      Object.assign({}, base, { id: uid(), name: 'Quiet Bean Study Café (sample)', type: 'cafe', area: 'Liudu area', hours: '11:00–23:00', outlet: 'few', wifi: 'drops', seat: 'mixed', prep: 'book', energy: 'tired',
+      Object.assign({}, base, { id: uid(), name: 'Quiet Bean Study Café (sample)', lat: 24.8200, lng: 121.0300, type: 'cafe', area: 'Liudu area', hours: '11:00–23:00', outlet: 'few', wifi: 'drops', seat: 'mixed', prep: 'book', energy: 'tired',
         startDock: 'Home lane stop', endDock: 'Liudu Rd. & Section 2', endNote: 'Next to the pharmacy', notes: 'Turn right at the big temple\nBring a power bank; outlets only by the window' })
     );
     save(); toast('Added 3 samples. Edit or delete them any time.'); render();

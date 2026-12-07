@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>StudySpot</title>
 <meta name="description" content="Your saved study spots, YouBike routes and study log. Works offline.">
-<meta name="theme-color" content="#2F7D5B">
+<meta name="theme-color" content="#FBFAF6">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,10 +21,6 @@
   --blue:#2D63A8; --blue-soft:#DEE8F6; --red:#B23B3B; --red-soft:#F6DEDE;
   --card:#FFFFFF; --yb:#F2B705; --note:#F6F4EC;
   --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
-}
-@media (prefers-color-scheme: dark){
-  :root{--bg:#141815;--ink:#EEF1EC;--muted:#A3ACA6;--line:#2C332E;--card:#1C221E;--note:#232A25;
-  --green:#5DBB8D;--green-soft:#1F3A2C;--amber:#E7A54C;--amber-soft:#3A2C17;--blue:#7FA8E0;--blue-soft:#1D2A3D;--red:#E58585;--red-soft:#3D2222}
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -96,10 +93,12 @@ body{background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Pro Tex
 .log-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;gap:8px}
 .log-item:last-child{border:0}
 .x{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px;cursor:pointer}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px;text-align:center;font-size:11px;color:var(--muted)}
-.week i{height:32px;border-radius:8px;background:var(--line);display:block;margin-bottom:4px}
-.week i.on{background:var(--green)}
-.week .today{color:var(--ink);font-weight:700}
+.streak{display:flex;gap:6px;margin-top:6px}
+.streak i{width:30px;height:30px;border-radius:8px;background:var(--line);display:block}
+.streak i.on{background:var(--green)}
+.streak i.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.more{margin:4px 0 14px;border-top:1px solid var(--line);padding-top:12px}
+.more summary{font-size:14px;font-weight:600;color:var(--green);cursor:pointer;margin-bottom:12px}
 .empty{text-align:center;padding:36px 12px;color:var(--muted);font-size:14px;line-height:1.5}
 .empty .big{font-size:40px;margin-bottom:8px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(76px + var(--safe-bottom));max-width:520px;margin:0 auto;background:#1E2420;color:#fff;border-radius:12px;padding:12px;font-size:14px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
